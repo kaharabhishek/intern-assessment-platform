@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intern Assessment Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .progress-bar { transition: width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .hover-lift { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+        .hover-lift:hover { transform: translateY(-8px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .glass { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 p-4 md:p-12">
+
+    <div id="app" class="max-w-4xl mx-auto">
+        <header class="text-center mb-16">
+            <h1 class="text-5xl font-extrabold text-slate-900 tracking-tight">Abhishek <span class="text-blue-600">Pro</span></h1>
+            <p id="user-display" class="text-slate-500 mt-3 font-medium italic"></p>
+        </header>
+
+        <!-- Login View -->
+        <div id="login-view" class="fade-in max-w-2xl mx-auto">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold text-slate-800 mb-3">Identify Yourself</h2>
+                <p class="text-slate-500">Select your profile to begin the assessment journey.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                <button onclick="showPasswordInput('Palak')" class="group flex flex-col items-center p-8 bg-white border border-slate-200 rounded-3xl hover-lift hover:border-blue-300 transition">
+                    <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-blue-600 group-hover:text-white transition">👧</div>
+                    <span class="font-bold text-lg">Palak</span>
+                </button>
+                <button onclick="showPasswordInput('Yuval')" class="group flex flex-col items-center p-8 bg-white border border-slate-200 rounded-3xl hover-lift hover:border-blue-300 transition">
+                    <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-indigo-600 group-hover:text-white transition">👦</div>
+                    <span class="font-bold text-lg">Yuval</span>
+                </button>
+                <button onclick="showPasswordInput('Sanika')" class="group flex flex-col items-center p-8 bg-white border border-slate-200 rounded-3xl hover-lift hover:border-blue-300 transition">
+                    <div class="w-16 h-16 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-purple-600 group-hover:text-white transition">👩</div>
+                    <span class="font-bold text-lg">Sanika</span>
+                </button>
+            </div>
+            
+            <div id="password-area" class="hidden fade-in bg-white p-8 rounded-3xl shadow-sm border border-slate-200 max-w-sm mx-auto">
+                <h3 id="login-title" class="text-xl font-bold mb-6 text-center"></h3>
+                <input type="password" id="pass-input" placeholder="Enter secret key" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-4 focus:ring-blue-100 outline-none mb-4">
+                <p id="error-msg" class="text-red-500 text-sm mb-4 hidden text-center font-semibold">Incorrect key. Try again!</p>
+                <button onclick="authenticate()" class="w-full py-4 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition">Unlock Assessment</button>
+            </div>
+        </div>
+
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="hidden fade-in">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-2xl font-bold">Choose your challenge</h2>
+                <button onclick="logout()" class="text-sm font-semibold text-red-600 hover:text-white bg-red-50 hover:bg-red-600 px-4 py-2 rounded-xl transition">Logout</button>
+            </div>
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-8 mb-8">
+                <div id="subject-selector" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+            </div>
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-8">
+                <h2 class="text-xl font-bold mb-6">Recent Performance</h2>
+                <div id="history-list" class="overflow-x-auto"></div>
+            </div>
+        </div>
+
+        <!-- Quiz View -->
+        <div id="quiz-view" class="hidden fade-in bg-white rounded-3xl shadow-2xl border border-slate-200 p-8 md:p-12">
+            <div class="flex justify-between items-center mb-10">
+                <button onclick="showExitModal()" class="text-slate-400 hover:text-blue-600 font-bold transition">← Quit</button>
+                <div class="flex-1 mx-8 bg-slate-100 h-3 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="progress-bar bg-blue-600 h-3 w-0"></div>
+                </div>
+                <span id="q-counter" class="text-sm font-bold text-slate-400">1/10</span>
+            </div>
+            <h3 id="question-text" class="text-2xl font-bold mb-8 leading-tight"></h3>
+            <div id="options-area" class="space-y-4"></div>
+            <button id="next-btn" onclick="nextQuestion()" class="mt-10 w-full p-5 bg-blue-600 text-white rounded-2xl font-bold text-lg hover:bg-blue-700 transition hidden shadow-xl hover:-translate-y-1">Next Question</button>
+        </div>
+
+        <!-- Results View -->
+        <div id="result-view" class="hidden fade-in bg-white rounded-3xl shadow-2xl border border-slate-200 p-10 text-center">
+            <div id="result-icon" class="text-7xl mb-6"></div>
+            <h2 id="result-title" class="text-4xl font-extrabold mb-4"></h2>
+            <p id="result-feedback" class="text-slate-500 text-lg mb-10 max-w-md mx-auto"></p>
+            <button onclick="goToDashboard()" class="bg-slate-900 text-white px-10 py-4 rounded-2xl font-bold text-lg hover:bg-slate-800 transition">Back to Dashboard</button>
+        </div>
+    </div>
+
+    <!-- Exit Modal -->
+    <div id="exit-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl">
+            <h3 class="text-2xl font-bold mb-4">Abandon Mission?</h3>
+            <p class="text-slate-600 mb-8">All progress for this session will be lost if you leave.</p>
+            <div class="flex gap-4">
+                <button onclick="hideExitModal()" class="flex-1 py-4 rounded-2xl bg-slate-100 font-semibold hover:bg-slate-200">Stay</button>
+                <button onclick="confirmExit()" class="flex-1 py-4 rounded-2xl bg-red-600 text-white font-semibold hover:bg-red-700">Exit</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const users = {
+            "Palak": { pass: "Palak_Learn_2026", level: "easy" },
+            "Yuval": { pass: "Yuval_Pro_2026", level: "tricky" },
+            "Sanika": { pass: "Sanika_Learn_2026", level: "easy" }
+        };
+
+        const quizData = {
+            "HTML": {
+                easy: [
+                    { q: "What does HTML stand for?", options: ["Hyper Text Markup Language", "High Tech Machine Learning", "Hyperlink Text Markup Language", "Home Tool Markup Language"], a: 0 },
+                    { q: "Which tag is used for the largest heading?", options: ["<h6>", "<h1>", "<head>", "<heading>"], a: 1 },
+                    { q: "Which attribute is used for image alt text?", options: ["alt", "src", "title", "longdesc"], a: 0 },
+                    { q: "Correct way to add background color?", options: ["<body bg='red'>", "<body style='background-color: red'>", "<body color='red'>", "<body style='bg-color: red'>"], a: 1 },
+                    { q: "What does <br> do?", options: ["Bold text", "Break line", "New paragraph", "Horizontal line"], a: 1 },
+                    { q: "Which char indicates an end tag?", options: ["<", "^", "/", "*"], a: 2 },
+                    { q: "Correct element for line break?", options: ["<lb>", "<break>", "<br>", "<newline>"], a: 2 },
+                    { q: "Which tag is used for a hyperlink?", options: ["<a>", "<link>", "<nav>", "<url>"], a: 0 },
+                    { q: "HTML element for largest heading?", options: ["<heading>", "<h1>", "<h6>", "<head>"], a: 1 },
+                    { q: "HTML attribute for inline style?", options: ["class", "style", "font", "styles"], a: 1 }
+                ],
+                tricky: [
+                    { q: "Purpose of 'defer' attribute?", options: ["Loads script in background", "Executes after parsing", "Immediate execution", "Deletes script"], a: 1 },
+                    { q: "Which element is for vector graphics?", options: ["<canvas>", "<svg>", "<image>", "<draw>"], a: 1 },
+                    { q: "Semantic tag for site footer?", options: ["<bottom>", "<footer>", "<section>", "<nav>"], a: 1 },
+                    { q: "How to create a drop-down list?", options: ["<list>", "<input type='dropdown'>", "<select>", "<option>"], a: 2 },
+                    { q: "What does 'aria-label' do?", options: ["Sets accessibility label", "Styles element", "Adds audio", "Sets image size"], a: 0 },
+                    { q: "Which input type allows file uploads?", options: ["type='text'", "type='file'", "type='upload'", "type='media'"], a: 1 },
+                    { q: "What does 'poster' in video tag define?", options: ["Thumbnail image", "Video file", "Sound track", "Subtitle"], a: 0 },
+                    { q: "What is the 'datalist' element used for?", options: ["Tables", "Autocomplete", "Lists", "Databases"], a: 1 },
+                    { q: "Which tag is for client-side scripts?", options: ["<script>", "<js>", "<javascript>", "<codeContent>"], a: 0 },
+                    { q: "How to specify a favicon?", options: ["<icon>", "<link rel='icon'>", "<meta icon>", "<shortcut>"], a: 1 }
+                ]
+            },
+            "CSS": {
+                easy: [
+                    { q: "What does CSS stand for?", options: ["Colorful Style Sheets", "Cascading Style Sheets", "Computer Style Sheets", "Creative Style Sheets"], a: 1 },
+                    { q: "Property to change text color?", options: ["font-color", "color", "text-color", "fgcolor"], a: 1 },
+                    { q: "Property for background color?", options: ["background-color", "bg-color", "color-bg", "background"], a: 0 },
+                    { q: "Selector for an ID?", options: [".", "#", "*", ">"], a: 1 },
+                    { q: "Default position value?", options: ["relative", "fixed", "static", "absolute"], a: 2 },
+                    { q: "How to make a list with no bullets?", options: ["list-style: none", "bullets: off", "no-bullets", "list: hidden"], a: 0 },
+                    { q: "Property to control text size?", options: ["text-size", "font-size", "font-style", "size"], a: 1 },
+                    { q: "How to bold text?", options: ["font-weight: bold", "font: bold", "bold: true", "text: bold"], a: 0 },
+                    { q: "Property for font type?", options: ["font-family", "font-type", "font-face", "text-font"], a: 0 },
+                    { q: "How to make borders rounded?", options: ["border-radius", "border-style", "rounded", "border-round"], a: 0 }
+                ],
+                tricky: [
+                    { q: "Difference between relative and absolute?", options: ["Relative is to document", "Absolute is to closest non-static ancestor", "Relative flows with document", "Both are same"], a: 1 },
+                    { q: "Box Model total width calculated as?", options: ["Width + Padding + Border + Margin", "Width + Padding", "Width + Border", "Width only"], a: 0 },
+                    { q: "What does 'z-index' affect?", options: ["Vertical stack order", "Horizontal order", "Visibility", "Opacity"], a: 0 },
+                    { q: "Flexbox property for alignment?", options: ["align-items", "justify-content", "content-align", "both a & b"], a: 3 },
+                    { q: "Selector for direct children?", options: ["space", ">", "+", "~"], a: 1 },
+                    { q: "What is 'em' unit relative to?", options: ["Parent font size", "Root font size", "Screen width", "Padding"], a: 0 },
+                    { q: "Pseudo-element for first letter?", options: ["::first-letter", ":first-letter", ":first-char", "::letter"], a: 0 },
+                    { q: "What is 'CSS Grid' best for?", options: ["1D layout", "2D layout", "Typography", "Animations"], a: 1 },
+                    { q: "Hide element but keep space?", options: ["display: none", "visibility: hidden", "opacity: 0", "z-index: -1"], a: 1 },
+                    { q: "What is 'currentColor' variable?", options: ["CSS variable", "Color value", "Keyword", "Function"], a: 2 }
+                ]
+            },
+            "Bootstrap": {
+                easy: [
+                    { q: "What is Bootstrap for?", options: ["Database", "Frontend Styling", "Server Logic", "API calls"], a: 1 },
+                    { q: "Grid system is based on?", options: ["8 cols", "10 cols", "12 cols", "16 cols"], a: 2 },
+                    { q: "Which class centers text?", options: [".text-center", ".center", ".align-center", ".align-text"], a: 0 },
+                    { q: "Responsive container class?", options: [".container", ".wrapper", ".page", ".grid"], a: 0 },
+                    { q: "Which class adds padding?", options: [".p-3", ".pad", ".padding", ".m-3"], a: 0 },
+                    { q: "Class for responsive image?", options: [".img-fluid", ".responsive", ".img-responsive", ".fluid"], a: 0 },
+                    { q: "How to make a button?", options: [".btn", ".button", ".btn-style", ".make-btn"], a: 0 },
+                    { q: "Handles the row layout?", options: [".row", ".grid-row", ".container-row", ".flex-row"], a: 0 },
+                    { q: "Hide on mobile?", options: [".hidden-xs", ".d-none", ".d-md-none", ".hide"], a: 1 },
+                    { q: "Primary button color?", options: ["Blue", "Red", "Green", "Yellow"], a: 0 }
+                ],
+                tricky: [
+                    { q: "What does 'mt-auto' do?", options: ["Margin top auto", "Alignment", "Width", "Padding"], a: 0 },
+                    { q: "Which version introduced Grid/Flex?", options: ["v3", "v4", "v5", "v2"], a: 1 },
+                    { q: "What is a 'card' component?", options: ["Content container", "Form", "Nav", "Footer"], a: 0 },
+                    { q: "How to show modal?", options: ["JS function", "Toggle class", "Data attribute", "CSS keyframes"], a: 2 },
+                    { q: "Diff between .container and .container-fluid?", options: ["Fluid is fixed", "Fluid is 100% width", "No diff", "Fluid has margin"], a: 1 },
+                    { q: "Which class adds shadow?", options: [".shadow", ".box-shadow", ".shadow-lg", ".shadow-box"], a: 0 },
+                    { q: "Remove text decoration?", options: [".text-decoration-none", ".no-dec", ".plain", ".text-plain"], a: 0 },
+                    { q: "Purpose of 'clearfix'?", options: ["Clear floats", "Clear margins", "Clear padding", "Clear display"], a: 0 },
+                    { q: "Utility to center element?", options: [".mx-auto", ".my-auto", ".align-center", ".center"], a: 0 },
+                    { q: "What does 'sr-only' do?", options: ["Screen reader only", "Search result", "Standard render", "System read"], a: 0 }
+                ]
+            },
+            "JS": {
+                easy: [
+                    { q: "How to declare a variable?", options: ["let", "var", "const", "all"], a: 3 },
+                    { q: "Print to console?", options: ["console.log()", "print()", "show()", "log()"], a: 0 },
+                    { q: "Valid function?", options: ["function myFn() {}", "def myFn() {}", "func myFn() {}", "fn myFn() {}"], a: 0 },
+                    { q: "Array length?", options: ["length", "size", "count", "len"], a: 0 },
+                    { q: "Add element to array?", options: ["push()", "add()", "insert()", "append()"], a: 0 },
+                    { q: "What does '==' check?", options: ["Value", "Value and Type", "Memory", "Name"], a: 0 },
+                    { q: "How to write a comment?", options: ["//", "/*", "#", "--"], a: 0 },
+                    { q: "Index of first element?", options: ["0", "1", "-1", "null"], a: 0 },
+                    { q: "How to call a function?", options: ["myFn()", "call myFn()", "myFn{}", "myFn[]"], a: 0 },
+                    { q: "What is null?", options: ["Object", "Empty value", "Number", "String"], a: 1 }
+                ],
+                tricky: [
+                    { q: "What is a closure?", options: ["Function in function", "Scope issue", "Loop", "Class"], a: 0 },
+                    { q: "What does 'this' refer to?", options: ["Execution context", "Function name", "Global object", "Variable"], a: 0 },
+                    { q: "Which is not falsy?", options: ["0", "null", "' '", "false"], a: 2 },
+                    { q: "How does 'map' work?", options: ["Transforms array", "Filters array", "Loops", "Checks array"], a: 0 },
+                    { q: "What is a Promise?", options: ["Async state", "Data type", "Function", "Object"], a: 0 },
+                    { q: "What is 'strict mode'?", options: ["Better error checking", "Faster speed", "New feature", "Legacy"], a: 0 },
+                    { q: "What is 'event delegation'?", options: ["Handling events on parents", "Bubbling", "Capturing", "None"], a: 0 },
+                    { q: "What is 'hoisting'?", options: ["Moving declarations to top", "Adding to bottom", "Defining scope", "None"], a: 0 },
+                    { q: "What is 'destructuring'?", options: ["Unpacking objects", "Creating objects", "Copying", "Deleting"], a: 0 },
+                    { q: "What is 'spread' operator?", options: ["...", "||", "&&", "??"], a: 0 }
+                ]
+            },
+            "C#": {
+                easy: [
+                    { q: "Who created C#?", options: ["Google", "Microsoft", "Apple", "Oracle"], a: 1 },
+                    { q: "What is int type?", options: ["Integer", "Decimal", "Text", "Bool"], a: 0 },
+                    { q: "Which is bool?", options: ["true", "1", "yes", "on"], a: 0 },
+                    { q: "Declare int?", options: ["int x = 5;", "x = 5;", "int = 5;", "int x: 5;"], a: 0 },
+                    { q: "Start a string?", options: ["string s =", "text s =", "s =", "var s ="], a: 0 },
+                    { q: "Print to screen?", options: ["Console.WriteLine()", "print()", "echo()", "log()"], a: 0 },
+                    { q: "Finish statement?", options: [";", ".", "!", ":"], a: 0 },
+                    { q: "Base class?", options: ["Object", "Base", "Main", "Root"], a: 0 },
+                    { q: "Create array?", options: ["new int[]", "array", "int array", "list"], a: 0 },
+                    { q: "Define method?", options: ["void MyFn()", "fn myFn()", "method myFn()", "myFn()"], a: 0 }
+                ],
+                tricky: [
+                    { q: "What is LINQ?", options: ["Query language", "Framework", "Library", "Database"], a: 0 },
+                    { q: "What is a namespace?", options: ["Container", "Variable", "Library", "Process"], a: 0 },
+                    { q: "Difference struct vs class?", options: ["Value vs Ref", "Speed", "Size", "Memory"], a: 0 },
+                    { q: "What is 'async/await'?", options: ["Asynchronous ops", "Looping", "Threading", "Logic"], a: 0 },
+                    { q: "What is a delegate?", options: ["Method pointer", "Class", "Type", "Interface"], a: 0 },
+                    { q: "What is a generic?", options: ["Type safety", "Code reuse", "Both", "None"], a: 2 },
+                    { q: "What is a property?", options: ["Encapsulation", "Variable", "Method", "Logic"], a: 0 },
+                    { q: "Handle exceptions?", options: ["try/catch", "if/else", "throw", "handle"], a: 0 },
+                    { q: "What is an interface?", options: ["Contract", "Base class", "Variable", "Method"], a: 0 },
+                    { q: "What is 'readonly'?", options: ["Can't change", "Constant", "Static", "Global"], a: 0 }
+                ]
+            },
+            ".NET": {
+                easy: [
+                    { q: "What is .NET?", options: ["Cross-platform framework", "Server", "Browser", "Language"], a: 0 },
+                    { q: "File that runs app?", options: ["Program.cs", "Startup.cs", "Main.html", "index.js"], a: 0 },
+                    { q: "Package manager?", options: ["NuGet", "npm", "pip", "maven"], a: 0 },
+                    { q: "How to run app?", options: ["dotnet run", "start", "run", "exec"], a: 0 },
+                    { q: "What is CLI?", options: ["Command line", "Cloud", "Library", "Language"], a: 0 },
+                    { q: "Namespace for Web?", options: ["Microsoft.AspNetCore", "System.Web", "System.Net", "Microsoft.Web"], a: 0 },
+                    { q: "Dependency Injection?", options: ["Pattern", "Library", "Language", "Tool"], a: 0 },
+                    { q: "What is a controller?", options: ["Handles requests", "View", "Database", "Model"], a: 0 },
+                    { q: "What is a model?", options: ["Data structure", "Controller", "Logic", "Style"], a: 0 },
+                    { q: "What is Kestrel?", options: ["Web server", "Database", "Library", "Tool"], a: 0 }
+                ],
+                tricky: [
+                    { q: "What is middleware?", options: ["Request pipeline", "Database", "View", "Style"], a: 0 },
+                    { q: "Inject a service?", options: ["Constructor", "Method", "Variable", "Class"], a: 0 },
+                    { q: "Entity Framework is?", options: ["ORM", "DB", "Server", "Client"], a: 0 },
+                    { q: "What is a migration?", options: ["DB schema change", "Code update", "Deployment", "Version"], a: 0 },
+                    { q: "What is a route?", options: ["URL mapping", "Page", "File", "Logic"], a: 0 },
+                    { q: "What is JSON?", options: ["Data format", "Language", "Tool", "Service"], a: 0 },
+                    { q: "What is REST?", options: ["Architecture style", "Language", "Tool", "Server"], a: 0 },
+                    { q: "Purpose of 'wwwroot'?", options: ["Static files", "Logic", "Models", "Views"], a: 0 },
+                    { q: "Partial view is?", options: ["Reusable view", "Full page", "Controller", "Service"], a: 0 },
+                    { q: "What is identity?", options: ["Auth system", "DB", "Model", "View"], a: 0 }
+                ]
+            },
+            "SQL Server": {
+                easy: [
+                    { q: "What does SQL stand for?", options: ["Standard Query Language", "Structured Query Language", "System Query Language", "Simple Query Language"], a: 1 },
+                    { q: "Command to select data?", options: ["SELECT", "FETCH", "GET", "READ"], a: 0 },
+                    { q: "Which clause filters results?", options: ["ORDER BY", "WHERE", "GROUP BY", "HAVING"], a: 1 },
+                    { q: "How to sort results?", options: ["SORT BY", "ORDER BY", "ARRANGE BY", "GROUP BY"], a: 1 },
+                    { q: "Function to count rows?", options: ["COUNT()", "SUM()", "TOTAL()", "ROWS()"], a: 0 },
+                    { q: "Keyword to remove duplicates?", options: ["UNIQUE", "DISTINCT", "SORT", "FILTER"], a: 1 },
+                    { q: "How to insert data?", options: ["INSERT INTO", "ADD DATA", "PUT INTO", "INSERT"], a: 0 },
+                    { q: "How to update data?", options: ["UPDATE", "SET", "MODIFY", "REPLACE"], a: 0 },
+                    { q: "How to delete data?", options: ["DELETE", "REMOVE", "DROP", "CLEAR"], a: 0 },
+                    { q: "What is a Primary Key?", options: ["Foreign ID", "Unique identifier", "Null ID", "Data index"], a: 1 }
+                ],
+                tricky: [
+                    { q: "Difference between TRUNCATE and DELETE?", options: ["TRUNCATE resets identity", "DELETE is faster", "No difference", "DELETE resets identity"], a: 0 },
+                    { q: "What is a LEFT JOIN?", options: ["Returns all from left table", "Returns all from right table", "Returns intersection", "None"], a: 0 },
+                    { q: "What is a CTE?", options: ["Common Table Expression", "Complex Table Entry", "Core Table Engine", "Central Table Edge"], a: 0 },
+                    { q: "How to handle NULLs?", options: ["IS NULL", "== NULL", "AS NULL", "EQUALS NULL"], a: 0 },
+                    { q: "What is a Trigger?", options: ["Automated action", "Data type", "Index", "Procedure"], a: 0 },
+                    { q: "Difference between UNION and UNION ALL?", options: ["UNION removes duplicates", "UNION ALL removes duplicates", "Both same", "Only syntax"], a: 0 },
+                    { q: "What is a Stored Procedure?", options: ["Precompiled SQL", "Database table", "View", "Index"], a: 0 },
+                    { q: "What is ACID?", options: ["Transaction properties", "Database type", "Language", "Security"], a: 0 },
+                    { q: "What is a View?", options: ["Virtual table", "Stored procedure", "Index", "Query"], a: 0 },
+                    { q: "What is indexing?", options: ["Optimization technique", "Deletion", "Storage", "Encryption"], a: 0 }
+                ]
+            }
+        };
+
+        let state = { currentUser: null, pendingUser: null, currentSubject: "", currentIdx: 0, score: 0 };
+
+        function showPasswordInput(name) { 
+            state.pendingUser = name; 
+            document.getElementById('error-msg').classList.add('hidden'); // Clear error on new select
+            document.getElementById('password-area').classList.remove('hidden'); 
+            document.getElementById('login-title').innerText = `Identify ${name}`;
+            document.getElementById('pass-input').value = '';
+            document.getElementById('pass-input').focus();
+        }
+
+        function authenticate() {
+            const input = document.getElementById('pass-input').value;
+            const error = document.getElementById('error-msg');
+            if (users[state.pendingUser] && users[state.pendingUser].pass === input) {
+                state.currentUser = state.pendingUser;
+                document.getElementById('login-view').classList.add('hidden');
+                document.getElementById('dashboard-view').classList.remove('hidden');
+                document.getElementById('user-display').innerText = `Welcome back, ${state.currentUser}! Ready to learn?`;
+                renderDashboard();
+            } else { error.classList.remove('hidden'); }
+        }
+
+        function logout() {
+            state.currentUser = null;
+            state.pendingUser = null;
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('password-area').classList.add('hidden');
+            document.getElementById('user-display').innerText = '';
+        }
+
+        function renderDashboard() {
+            const selector = document.getElementById('subject-selector');
+            selector.innerHTML = '';
+            Object.keys(quizData).forEach(sub => {
+                const btn = document.createElement('button');
+                btn.className = `p-6 bg-white border border-slate-200 rounded-3xl hover-lift font-bold transition flex items-center justify-center hover:border-blue-400`;
+                btn.innerHTML = `<span class="text-slate-800">${sub}</span>`;
+                btn.onclick = () => startQuiz(sub);
+                selector.appendChild(btn);
+            });
+            renderHistory();
+        }
+
+        function startQuiz(sub) {
+            state.currentSubject = sub;
+            state.currentIdx = 0;
+            state.score = 0;
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('quiz-view').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const level = users[state.currentUser].level;
+            const data = quizData[state.currentSubject][level][state.currentIdx];
+            document.getElementById('question-text').innerText = `${state.currentIdx + 1}. ${data.q}`;
+            document.getElementById('q-counter').innerText = `${state.currentIdx + 1}/${quizData[state.currentSubject][level].length}`;
+            const progress = ((state.currentIdx) / quizData[state.currentSubject][level].length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            
+            const area = document.getElementById('options-area');
+            area.innerHTML = '';
+            document.getElementById('next-btn').classList.add('hidden');
+            
+            data.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-5 border-2 border-slate-100 rounded-2xl hover:border-blue-200 transition font-medium hover:bg-slate-50";
+                btn.innerText = opt;
+                btn.onclick = () => selectAnswer(i);
+                area.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(i) {
+            const level = users[state.currentUser].level;
+            const correct = quizData[state.currentSubject][level][state.currentIdx].a;
+            if (i === correct) state.score++;
+            
+            const btns = document.getElementById('options-area').children;
+            for(let b of btns) { b.disabled = true; b.className = b.className.replace('hover:border-blue-200', ''); }
+            btns[i].className += (i === correct ? ' border-green-500 bg-green-50' : ' border-red-500 bg-red-50');
+            btns[correct].className = btns[correct].className.replace('border-slate-100', 'border-green-500 bg-green-50');
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            const level = users[state.currentUser].level;
+            state.currentIdx++;
+            if (state.currentIdx < quizData[state.currentSubject][level].length) renderQuestion();
+            else finishQuiz();
+        }
+
+        function finishQuiz() {
+            const history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+            history.push({ user: state.currentUser, subject: state.currentSubject, score: state.score, total: quizData[state.currentSubject][users[state.currentUser].level].length, date: new Date() });
+            localStorage.setItem('quizHistory', JSON.stringify(history));
+
+            document.getElementById('quiz-view').classList.add('hidden');
+            document.getElementById('result-view').classList.remove('hidden');
+            const pct = (state.score / quizData[state.currentSubject][users[state.currentUser].level].length) * 100;
+            
+            let title = pct >= 80 ? "Legendary Performance!" : pct >= 50 ? "Solid Effort!" : "Keep Learning!";
+            let icon = pct >= 80 ? "🏆" : pct >= 50 ? "⚡" : "📚";
+            let feedback = pct >= 80 ? "You're truly mastering this subject." : pct >= 50 ? "Good work, just a few more concepts to refine." : "Don't get discouraged! Revisit the topics and try again.";
+
+            document.getElementById('result-title').innerText = title;
+            document.getElementById('result-feedback').innerText = `You scored ${state.score}/${quizData[state.currentSubject][users[state.currentUser].level].length}. ${feedback}`;
+            document.getElementById('result-icon').innerText = icon;
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+            const container = document.getElementById('history-list');
+            const myHistory = history.filter(h => h.user === state.currentUser);
+            if (myHistory.length === 0) { container.innerHTML = '<p class="text-slate-400 py-4 text-center italic">No performance history yet.</p>'; return; }
+            
+            let html = '<table class="w-full text-left"><thead><tr class="text-slate-400 text-sm uppercase font-bold"><th class="pb-3">Subject</th><th class="pb-3">Score</th><th class="pb-3">Date</th></tr></thead><tbody>';
+            myHistory.slice(-5).reverse().forEach(h => {
+                html += `<tr class="border-t border-slate-100"><td class="py-4 font-bold">${h.subject}</td><td class="py-4">${h.score}/${h.total}</td><td class="py-4 text-slate-400">${new Date(h.date).toLocaleDateString()}</td></tr>`;
+            });
+            container.innerHTML = html + '</tbody></table>';
+        }
+
+        function goToDashboard() {
+            document.getElementById('quiz-view').classList.add('hidden');
+            document.getElementById('result-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            renderDashboard();
+        }
+
+        function showExitModal() { document.getElementById('exit-modal').classList.remove('hidden'); }
+        function hideExitModal() { document.getElementById('exit-modal').classList.add('hidden'); }
+        function confirmExit() { hideExitModal(); goToDashboard(); }
+    </script>
+</body>
+</html>
